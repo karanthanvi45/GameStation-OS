@@ -35,10 +35,9 @@ No build process or package installation is required.
 
 You can also serve the project locally:
 
-```bash
-python -m http.server 8000
+``` python-m http.server 8000 ```
 
-**Then open:
+Then open:
 
 Current Data Storage
 The application currently stores data in browser localStorage.
@@ -103,4 +102,4 @@ Keep Row Level Security enabled and verify that each Supabase policy allows only
 
 License
 Add your preferred license here, such as MIT License.
-**
+
