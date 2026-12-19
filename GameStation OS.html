@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101522">
+  <title>GameStation OS</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101522;
+      --surface: #192131;
+      --surface-2: #202b3e;
+      --surface-3: #26344a;
+      --text: #f2f5fb;
+      --muted: #9daac0;
+      --line: #303d51;
+      --accent: #9b87ff;
+      --accent-strong: #7862f2;
+      --green: #2ac58b;
+      --red: #f06c72;
+      --orange: #f5a640;
+      --shadow: 0 16px 42px rgba(0, 0, 0, .28);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f4f6fb;
+      --surface: #fff;
+      --surface-2: #f0f2f8;
+      --surface-3: #e8ebf4;
+      --text: #182033;
+      --muted: #69758b;
+      --line: #dfe4ee;
+      --accent: #6851dc;
+      --accent-strong: #5540c8;
+      --green: #119966;
+      --red: #d94d56;
+      --orange: #c97b11;
+      --shadow: 0 16px 42px rgba(30, 42, 70, .16);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); }
+    button, input, select { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    .app-shell { max-width: 1180px; margin: 0 auto; padding: 0 16px 104px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0 14px; }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 14px; background: linear-gradient(145deg, #a895ff, #725bea); font-size: 21px; box-shadow: 0 6px 18px #735fe34d; }
+    .brand-name { font-size: 17px; font-weight: 850; letter-spacing: -.4px; }
+    .brand-sub { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .top-actions { display: flex; align-items: center; gap: 9px; }
+    .clock { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .icon-button, .button, .tab { border: 0; }
+    .icon-button { min-width: 43px; height: 43px; border-radius: 14px; background: var(--surface-2); font-size: 18px; }
+    .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin: 14px 0 18px; }
+    h1 { margin: 0; font-size: clamp(24px, 6vw, 32px); letter-spacing: -.8px; }
+    .page-description { color: var(--muted); margin: 5px 0 0; font-size: 13px; }
+    .section { margin-bottom: 20px; }
+    .section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 11px; font-size: 15px; font-weight: 750; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 19px; padding: 16px; box-shadow: 0 5px 20px rgba(0, 0, 0, .06); }
+    .cards-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .station-card { position: relative; overflow: hidden; }
+    .station-card.running { border-color: color-mix(in srgb, var(--accent) 56%, var(--line)); }
+    .station-card.running:before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--accent); }
+    .station-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .station-name { margin: 0; font-size: 18px; font-weight: 800; }
+    .station-type { display: inline-flex; margin-top: 5px; padding: 4px 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); font-size: 11px; }
+    .rate { font-size: 16px; font-weight: 800; white-space: nowrap; }
+    .rate small { color: var(--muted); font-size: 11px; font-weight: 500; }
+    .station-details { display: flex; flex-wrap: wrap; gap: 7px 14px; margin: 16px 0; color: var(--muted); font-size: 13px; }
+    .timer { font-size: 24px; font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: .3px; }
+    .live-bill { color: var(--accent); font-size: 21px; font-weight: 850; }
+    .button { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 7px; padding: 11px 15px; border-radius: 13px; background: var(--surface-2); color: var(--text); font-weight: 750; font-size: 14px; }
+    .button:active, .icon-button:active, .tab:active { transform: scale(.98); }
+    .button.primary { width: 100%; background: var(--accent-strong); color: #fff; }
+    .button.danger { background: color-mix(in srgb, var(--red) 15%, var(--surface)); color: var(--red); }
+    .button.ghost { border: 1px solid var(--line); background: transparent; }
+    .button.compact { min-height: 36px; padding: 7px 10px; font-size: 12px; }
+    .button:disabled { opacity: .48; cursor: not-allowed; }
+    .empty-state { padding: 26px 18px; color: var(--muted); text-align: center; }
+    .empty-state strong { display: block; margin-bottom: 6px; color: var(--text); font-size: 15px; }
+    .notice { margin-bottom: 14px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--accent) 11%, var(--surface)); color: var(--text); font-size: 13px; }
+    .notice.success { border-color: color-mix(in srgb, var(--green) 48%, var(--line)); }
+    .notice.error { border-color: color-mix(in srgb, var(--red) 48%, var(--line)); }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stat-card { padding: 14px; }
+    .stat-label { color: var(--muted); font-size: 11px; }
+    .stat-value { margin-top: 5px; font-size: 21px; font-weight: 850; letter-spacing: -.3px; }
+    .stat-sub { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .field-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .field { display: grid; gap: 6px; }
+    .field label { color: var(--muted); font-size: 12px; font-weight: 650; }
+    input, select { width: 100%; min-height: 46px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; outline: 0; background: var(--bg); color: var(--text); }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+    input[type="date"], input[type="time"] { color-scheme: inherit; }
+    .inline-form { display: grid; grid-template-columns: 1fr; gap: 9px; align-items: end; }
+    .list-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+    .list-row:first-child { border-top: 0; }
+    .list-main { min-width: 0; }
+    .list-title { font-size: 14px; font-weight: 730; }
+    .list-meta { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .tag { display: inline-flex; padding: 4px 7px; border-radius: 99px; background: var(--surface-2); color: var(--muted); font-size: 10px; font-weight: 700; }
+    .tag.green { color: var(--green); }
+    .tag.orange { color: var(--orange); }
+    .tag.red { color: var(--red); }
+    .tabbar { position: fixed; z-index: 20; right: 0; bottom: 0; left: 0; display: flex; justify-content: flex-start; gap: 4px; overflow-x: auto; padding: 8px max(8px, calc((100% - 1180px) / 2 + 8px)) calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(18px); scrollbar-width: none; }
+    .tabbar::-webkit-scrollbar { display: none; }
+    .tab { display: grid; min-width: 68px; min-height: 57px; flex: 1 0 68px; place-content: center; gap: 3px; border-radius: 13px; background: transparent; color: var(--muted); font-size: 10px; font-weight: 700; }
+    .tab .tab-icon { font-size: 19px; line-height: 1; }
+    .tab.active { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+    .calendar-wrap { overflow: auto; max-height: 64vh; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+    .calendar { border-collapse: separate; border-spacing: 0; min-width: max-content; font-size: 11px; }
+    .calendar th, .calendar td { width: 58px; height: 47px; padding: 4px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; }
+    .calendar th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); color: var(--muted); font-weight: 700; }
+    .calendar th:first-child, .calendar td:first-child { position: sticky; left: 0; z-index: 3; width: 122px; min-width: 122px; text-align: left; }
+    .calendar th:first-child { z-index: 4; background: var(--surface-2); }
+    .calendar td:first-child { background: var(--surface); font-weight: 750; }
+    .slot { width: 100%; height: 35px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--green) 19%, var(--surface)); color: var(--green); font-size: 11px; font-weight: 800; }
+    .slot.booked { background: color-mix(in srgb, var(--red) 19%, var(--surface)); color: var(--red); }
+    .slot.played { background: color-mix(in srgb, var(--orange) 20%, var(--surface)); color: var(--orange); }
+    .slot:disabled { cursor: default; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .legend i { width: 9px; height: 9px; border-radius: 3px; background: var(--green); }
+    .legend .red-dot { background: var(--red); }.legend .orange-dot { background: var(--orange); }
+    .bars { display: grid; gap: 10px; }
+    .bar-row { display: grid; grid-template-columns: minmax(78px, 1fr) minmax(80px, 2fr) auto; align-items: center; gap: 9px; font-size: 12px; }
+    .bar-label { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { height: 9px; overflow: hidden; border-radius: 99px; background: var(--surface-2); }
+    .bar-fill { height: 100%; min-width: 2px; border-radius: inherit; background: linear-gradient(90deg, var(--accent-strong), var(--accent)); }
+    .bar-value { font-weight: 750; font-variant-numeric: tabular-nums; }
+    .segmented { display: flex; gap: 6px; padding: 4px; border-radius: 13px; background: var(--surface-2); }
+    .segmented button { flex: 1; min-height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-weight: 700; font-size: 12px; }
+    .segmented button.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 6px #00000014; }
+    .setting-group { margin-bottom: 14px; }
+    .setting-group:last-child { margin-bottom: 0; }
+    .setting-group h3 { margin: 0 0 12px; font-size: 15px; }
+    .setting-list { margin-top: 14px; }
+    .setup-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .file-input { display: none; }
+    .sheet-backdrop { position: fixed; z-index: 40; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: #070a10a8; }
+    .sheet { width: min(100%, 560px); max-height: min(88vh, 840px); overflow: auto; padding: 0 18px calc(22px + env(safe-area-inset-bottom)); border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0; background: var(--surface); box-shadow: var(--shadow); animation: slide-up .18s ease-out; }
+    @keyframes slide-up { from { transform: translateY(28px); opacity: .7; } to { transform: translateY(0); opacity: 1; } }
+    .sheet-handle { width: 42px; height: 4px; margin: 10px auto 16px; border-radius: 99px; background: var(--line); }
+    .sheet-header { display: flex; align-items: start; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
+    .sheet-header h2 { margin: 0; font-size: 20px; }
+    .sheet-close { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 11px; background: var(--surface-2); font-size: 19px; }
+    .sheet-actions { display: grid; grid-template-columns: 1fr; gap: 9px; margin-top: 17px; }
+    .sheet-actions.two { grid-template-columns: 1fr 1fr; }
+    .bill-total { margin: 12px 0; padding: 16px; border-radius: 15px; background: var(--surface-2); }
+    .bill-total strong { display: block; margin-top: 3px; font-size: 30px; }
+    .toast { position: fixed; z-index: 55; right: 16px; bottom: calc(86px + env(safe-area-inset-bottom)); left: 16px; max-width: 540px; margin: 0 auto; padding: 12px 15px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface-3); box-shadow: var(--shadow); font-size: 13px; }
+    .hidden { display: none !important; }
+    @media (min-width: 680px) {
+      .app-shell { padding-right: 24px; padding-left: 24px; }
+      .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .field-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .inline-form.three { grid-template-columns: 1.2fr 1fr 1fr auto; }
+      .inline-form.four { grid-template-columns: 1fr 1fr 1fr auto; }
+      .inline-form.booking { grid-template-columns: repeat(2, 1fr); }
+      .inline-form.booking .button { grid-column: span 2; }
+      .sheet-actions { grid-template-columns: 1fr 1fr; }
+    }
+    @media (min-width: 980px) {
+      .cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .inline-form.booking { grid-template-columns: repeat(3, 1fr); }
+      .inline-form.booking .button { grid-column: span 3; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">🎮</div>
+        <div><div class="brand-name">GameStation OS</div><div class="brand-sub">Your counter, under control</div></div>
+      </div>
+      <div class="top-actions">
+        <span class="clock" id="header-clock"></span>
+        <button class="icon-button" id="theme-toggle" aria-label="Toggle light or dark mode" title="Toggle theme">☀</button>
+      </div>
+    </header>
+    <main id="app"></main>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="Main navigation"></nav>
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+  <input class="file-input" id="import-file" type="file" accept="application/json,.json">
+
+  <script>
+    "use strict";
+
+    // Every localStorage read and write lives here, so this layer can later be replaced.
+    // ===================================
+// GAMESTATION OS - SUPABASE CONNECTION
+// ===================================
+
+const SUPABASE_URL = "https://tlixsqpaqxjnhiycxebx.supabase.co/rest/v1/";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cF8ZC3O1v0XavxAJrgpxPg_bh9m1tAD";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+);
+
+console.log("GameStation OS: Supabase connected!");
+    const Store = (() => {
+      const collections = ["stations", "games", "sessions", "bookings", "discountRules", "loyaltyRules", "settings"];
+      const keyFor = name => "gamestation-os:" + name;
+      function get(name) {
+        if (!collections.includes(name)) throw new Error("Unknown collection: " + name);
+        const raw = localStorage.getItem(keyFor(name));
+        if (raw !== null) return JSON.parse(raw);
+        return name === "settings" ? { openingHour: 10, closingHour: 23, theme: "dark" } : [];
+      }
+      function put(name, value) {
+        if (!collections.includes(name)) throw new Error("Unknown collection: " + name);
+        localStorage.setItem(keyFor(name), JSON.stringify(value));
+        return value;
+      }
+      function remove(name, id) {
+        if (!collections.includes(name)) throw new Error("Unknown collection: " + name);
+        put(name, get(name).filter(item => item.id !== id));
+      }
+      return { get, put, delete: remove, names: collections.slice() };
+    })();
+
+    const tabs = [
+      { id: "live", label: "Live", icon: "🎮", description: "Start a session or settle a running game." },
+      { id: "slots", label: "Slots", icon: "🗓️", description: "See availability and manage reservations." },
+      { id: "today", label: "Today", icon: "☀️", description: "A quick look at today's takings and sessions." },
+      { id: "reports", label: "Reports", icon: "📊", description: "Track earnings, hours and busy times." },
+      { id: "customers", label: "Customers", icon: "👥", description: "Find regulars and check their loyalty hours." },
+      { id: "setup", label: "Setup", icon: "⚙️", description: "Manage stations, games, rules and backups." }
+    ];
+    const appState = {
+      page: "live",
+      reportRange: "today",
+      slotDate: localDateString(new Date()),
+      bookingDraft: { name: "", phone: "", stationId: "", date: localDateString(new Date()), startTime: "", hours: "1" },
+      customerSearch: "",
+      modal: null,
+      toastTimer: null
+    };
+    let data = {};
+    for (const name of Store.names) data[name] = Store.get(name);
+
+    function save(collection) {
+      Store.put(collection, data[collection]);
+    }
+    function id() {
+      return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    }
+    function escapeHtml(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+    }
+    function money(value) {
+      return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Math.max(0, Number(value) || 0));
+    }
+    function number(value, digits) {
+      return new Intl.NumberFormat("en-IN", { maximumFractionDigits: digits == null ? 1 : digits }).format(Number(value) || 0);
+    }
+    function localDateString(date) {
+      const d = new Date(date);
+      return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+    }
+    function localDateTime(dateString, timeString) {
+      const parts = dateString.split("-").map(Number);
+      const time = timeString.split(":").map(Number);
+      return new Date(parts[0], parts[1] - 1, parts[2], time[0], time[1] || 0, 0, 0);
+    }
+    function formatDate(value, options) {
+      if (!value) return "—";
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return "—";
+      return new Intl.DateTimeFormat("en-IN", options || { day: "numeric", month: "short", year: "numeric" }).format(d);
+    }
+    function formatTime(value) {
+      if (!value) return "—";
+      return new Intl.DateTimeFormat("en-IN", { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+    }
+    function durationLabel(hours) {
+      const totalMinutes = Math.round((Number(hours) || 0) * 60);
+      const h = Math.floor(totalMinutes / 60);
+      const m = totalMinutes % 60;
+      return h ? (m ? h + "h " + m + "m" : h + "h") : m + "m";
+    }
+    function elapsedHours(start, end) {
+      return Math.max(0, (new Date(end).getTime() - new Date(start).getTime()) / 3600000);
+    }
+    function billedHours(hours) {
+      return Math.max(0.25, Math.ceil(Math.max(0, hours) * 4) / 4);
+    }
+    function discountFor(players, hours) {
+      return data.discountRules.reduce((best, rule) => {
+        const applies = rule.type === "players" ? players >= Number(rule.atLeast) : hours >= Number(rule.atLeast);
+        return applies ? Math.max(best, Number(rule.percent) || 0) : best;
+      }, 0);
+    }
+    function sessionRate(station, gameId, savedGameRate) {
+      const game = gameId ? data.games.find(item => item.id === gameId) : null;
+      if (game) return Number(game.rate);
+      if (gameId && savedGameRate !== undefined && savedGameRate !== null) return Number(savedGameRate);
+      return Number(station ? station.rate : 0);
+    }
+    function sessionEstimate(session, now) {
+      const station = data.stations.find(item => item.id === session.stationId) || { rate: session.stationRate || 0 };
+      const elapsed = elapsedHours(session.startAt, now || new Date());
+      const chargedHours = billedHours(elapsed);
+      const discount = discountFor(Number(session.players) || 1, chargedHours);
+      const rate = sessionRate(station, session.gameId, session.gameRate);
+      const amount = rate * Number(session.players || 1) * chargedHours * (1 - discount / 100);
+      return { elapsed, chargedHours, discount, rate, amount: Math.max(0, amount) };
+    }
+    function customerKey(session) {
+      const phone = String(session.phone || "").replace(/\D/g, "");
+      return phone ? "phone:" + phone : "name:" + String(session.customerName || "").trim().toLowerCase();
+    }
+    function customerStats(key) {
+      const sessions = data.sessions.filter(item => item.status === "finished" && customerKey(item) === key);
+      const actualHours = sessions.reduce((sum, item) => sum + Number(item.playedHours || 0), 0);
+      const earned = data.loyaltyRules.reduce((sum, rule) => sum + Math.floor(actualHours / Number(rule.everyHours)) * Number(rule.freeHours), 0);
+      const used = sessions.reduce((sum, item) => sum + Number(item.freeHoursUsed || 0), 0);
+      const latest = sessions.reduce((last, item) => !last || new Date(item.endAt) > new Date(last) ? item.endAt : last, null);
+      return {
+        sessions,
+        actualHours,
+        credits: Math.max(0, earned - used),
+        spent: sessions.reduce((sum, item) => sum + Number(item.amount || 0), 0),
+        visits: sessions.length,
+        lastVisit: latest
+      };
+    }
+    function toast(message, kind) {
+      const root = document.getElementById("toast-root");
+      root.innerHTML = '<div class="toast ' + (kind || "") + '">' + escapeHtml(message) + "</div>";
+      clearTimeout(appState.toastTimer);
+      appState.toastTimer = setTimeout(() => { root.innerHTML = ""; }, 3400);
+    }
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      document.getElementById("theme-toggle").textContent = theme === "dark" ? "☀" : "☾";
+    }
+    function renderTabs() {
+      document.getElementById("tabbar").innerHTML = tabs.map(tab =>
+        '<button class="tab ' + (appState.page === tab.id ? "active" : "") + '" data-action="navigate" data-page="' + tab.id + '">' +
+        '<span class="tab-icon">' + tab.icon + "</span><span>" + tab.label + "</span></button>"
+      ).join("");
+    }
+    function pageHeader(tab) {
+      return '<div class="page-heading"><div><h1>' + tab.icon + " " + tab.label + '</h1><p class="page-description">' + tab.description + "</p></div></div>";
+    }
+    function emptyState(title, message, action) {
+      return '<div class="card empty-state"><strong>' + escapeHtml(title) + "</strong>" + escapeHtml(message) + (action || "") + "</div>";
+    }
+    function renderLive() {
+      if (!data.stations.length) return '<section class="section">' + emptyState("Add your first station", "Set up a PS5, PC, Xbox or racing simulator to start tracking sessions.", '<button class="button primary" style="margin-top:14px" data-action="navigate" data-page="setup">Go to Setup</button>') + "</section>";
+      const cards = data.stations.map(station => {
+        const session = data.sessions.find(item => item.stationId === station.id && item.status === "running");
+        if (!session) return `<article class="card station-card"><div class="station-heading"><div><h2 class="station-name">${escapeHtml(station.name)}</h2><span class="station-type">${escapeHtml(station.type)}</span></div><div class="rate">${money(station.rate)}<small> / hr / player</small></div></div><button class="button primary" style="margin-top:17px" data-action="start-session" data-station="${station.id}">＋ Start session</button></article>`;
+        const estimate = sessionEstimate(session);
+        const game = data.games.find(item => item.id === session.gameId);
+        return `<article class="card station-card running" data-running-card="${session.id}"><div class="station-heading"><div><h2 class="station-name">${escapeHtml(station.name)}</h2><span class="station-type">${escapeHtml(station.type)}</span></div><span class="tag green">● LIVE</span></div><div class="station-details"><span><strong>${escapeHtml(session.customerName)}</strong></span>${session.phone ? `<span>${escapeHtml(session.phone)}</span>` : ""}<span>${escapeHtml(game ? game.name : session.gameName || "Station rate")}</span><span>${escapeHtml(session.players)} player${Number(session.players) === 1 ? "" : "s"}</span></div><div style="display:flex;align-items:end;justify-content:space-between;gap:12px;margin:12px 0 15px"><div><div class="muted small">TIME PLAYING</div><div class="timer" data-timer="${session.id}" data-start="${escapeHtml(session.startAt)}">${formatDuration(elapsedHours(session.startAt, new Date()))}</div></div><div style="text-align:right"><div class="muted small">LIVE BILL</div><div class="live-bill" data-live-bill="${session.id}">${money(estimate.amount)}</div></div></div><button class="button primary" data-action="stop-session" data-session="${session.id}">■ Stop &amp; bill</button></article>`;
+      }).join("");
+      return '<section class="section"><div class="cards-grid">' + cards + "</div></section>";
+    }
+    function formatDuration(hours) {
+      const seconds = Math.max(0, Math.floor(hours * 3600));
+      return [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60), seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
+    }
+    function renderSlots() {
+      const hours = [];
+      for (let hour = Number(data.settings.openingHour); hour < Number(data.settings.closingHour); hour++) hours.push(hour);
+      const date = appState.slotDate;
+      const rows = data.stations.map(station => '<tr><td>' + escapeHtml(station.name) + "</td>" + hours.map(hour => {
+        const start = localDateTime(date, String(hour).padStart(2, "0") + ":00");
+        const end = new Date(start.getTime() + 3600000);
+        const booking = data.bookings.find(item => item.stationId === station.id && overlaps(start, end, new Date(item.startAt), new Date(item.endAt)));
+        const session = data.sessions.find(item => item.stationId === station.id && overlaps(start, end, new Date(item.startAt), item.endAt ? new Date(item.endAt) : new Date()));
+        if (session) return '<td><button class="slot played" disabled title="' + escapeHtml(session.customerName) + '">▶</button></td>';
+        if (booking) return '<td><button class="slot booked" disabled title="' + escapeHtml(booking.customerName) + '">B</button></td>';
+        const label = String(hour).padStart(2, "0") + ":00";
+        return '<td><button class="slot" data-action="choose-slot" data-station="' + station.id + '" data-time="' + label + '" aria-label="Free at ' + label + '">·</button></td>';
+      }).join("") + "</tr>").join("");
+      const table = data.stations.length ? '<div class="calendar-wrap"><table class="calendar"><thead><tr><th>Station</th>' + hours.map(hour => "<th>" + String(hour).padStart(2, "0") + ":00</th>").join("") + "</tr></thead><tbody>" + rows + "</tbody></table></div><div class=\"legend\"><span><i></i>Free</span><span><i class=\"red-dot\"></i>Booked</span><span><i class=\"orange-dot\"></i>Played / live</span></div>" : emptyState("No stations yet", "Add stations in Setup to use the calendar.");
+      const stationOptions = data.stations.map(station => '<option value="' + station.id + '" ' + (appState.bookingDraft.stationId === station.id ? "selected" : "") + ">" + escapeHtml(station.name) + "</option>").join("");
+      return '<section class="section"><div class="card"><div class="field" style="max-width:230px;margin-bottom:14px"><label for="slot-date">Calendar date</label><input id="slot-date" type="date" value="' + escapeHtml(date) + '"></div>' + table + '</div></section><section class="section"><h2 class="section-title">＋ New booking</h2><form class="card inline-form booking" id="booking-form"><div class="field"><label for="booking-name">Customer name *</label><input id="booking-name" name="name" required value="' + escapeHtml(appState.bookingDraft.name) + '" placeholder="Name"></div><div class="field"><label for="booking-phone">Phone (optional)</label><input id="booking-phone" name="phone" inputmode="tel" value="' + escapeHtml(appState.bookingDraft.phone) + '" placeholder="Phone number"></div><div class="field"><label for="booking-station">Station *</label><select id="booking-station" name="stationId" required><option value="">Choose station</option>' + stationOptions + '</select></div><div class="field"><label for="booking-date">Date</label><input id="booking-date" name="date" type="date" required value="' + escapeHtml(appState.bookingDraft.date) + '"></div><div class="field"><label for="booking-time">Start time</label><input id="booking-time" name="startTime" type="time" required value="' + escapeHtml(appState.bookingDraft.startTime) + '"></div><div class="field"><label for="booking-hours">Hours</label><input id="booking-hours" name="hours" type="number" min="1" max="24" step="1" required value="' + escapeHtml(appState.bookingDraft.hours) + '"></div><button class="button primary" type="submit">Save booking</button></form></section><section class="section"><h2 class="section-title">Bookings <span class="tag">' + data.bookings.length + "</span></h2>" + renderBookings() + "</section>";
+    }
+    function overlaps(aStart, aEnd, bStart, bEnd) {
+      return aStart < bEnd && bStart < aEnd;
+    }
+    function renderBookings() {
+      if (!data.bookings.length) return emptyState("No bookings yet", "Tap a green slot or add a booking using the form.");
+      return '<div class="card">' + data.bookings.slice().sort((a, b) => new Date(a.startAt) - new Date(b.startAt)).map(booking =>
+        '<div class="list-row"><div class="list-main"><div class="list-title">' + escapeHtml(booking.customerName) + ' <span class="tag">' + escapeHtml(booking.stationName) + '</span></div><div class="list-meta">' + formatDate(booking.startAt) + " · " + formatTime(booking.startAt) + "–" + formatTime(booking.endAt) + " · " + escapeHtml(booking.hours) + "h" + (booking.phone ? " · " + escapeHtml(booking.phone) : "") + '</div></div><button class="button compact danger" data-action="delete-booking" data-booking="' + booking.id + '">Delete</button></div>'
+      ).join("") + "</div>";
+    }
+    function paymentLabel(method) {
+      return method === "cash" ? "Cash" : method === "online" ? "QR / Online" : method === "free" ? "Free" : "Not recorded";
+    }
+    function renderToday() {
+      const today = localDateString(new Date());
+      const sessions = data.sessions.filter(item => item.status === "finished" && localDateString(item.endAt) === today).sort((a, b) => new Date(b.endAt) - new Date(a.endAt));
+      const collected = sessions.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const cash = sessions.filter(item => item.paymentMethod === "cash").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const online = sessions.filter(item => item.paymentMethod === "online").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const unrecorded = sessions.filter(item => item.paymentMethod === "unrecorded").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const list = sessions.length ? '<div class="card">' + sessions.map(session => {
+        const game = data.games.find(item => item.id === session.gameId);
+        return '<div class="list-row"><div class="list-main"><div class="list-title">' + escapeHtml(session.stationName) + " · " + escapeHtml(session.customerName) + '</div><div class="list-meta">' + (session.phone ? escapeHtml(session.phone) + " · " : "") + escapeHtml(game ? game.name : "Station rate") + " · " + escapeHtml(session.players) + " player" + (Number(session.players) === 1 ? "" : "s") + " · " + formatTime(session.startAt) + "–" + formatTime(session.endAt) + '<br>' + durationLabel(session.playedHours) + " played · " + paymentLabel(session.paymentMethod) + (session.freeHoursUsed ? " · " + session.freeHoursUsed + " free hour" + (session.freeHoursUsed === 1 ? "" : "s") : "") + '</div></div><strong>' + money(session.amount) + "</strong></div>";
+      }).join("") + "</div>" : emptyState("Nothing settled today", "Finished sessions will show up here once a bill is paid.");
+      return '<section class="section"><div class="stat-grid"><div class="card stat-card"><div class="stat-label">COLLECTED TODAY</div><div class="stat-value">' + money(collected) + '</div><div class="stat-sub">' + sessions.length + " settled session" + (sessions.length === 1 ? "" : "s") + '</div></div><div class="card stat-card"><div class="stat-label">CASH</div><div class="stat-value">' + money(cash) + '</div><div class="stat-sub">Recorded cash</div></div><div class="card stat-card"><div class="stat-label">QR / ONLINE</div><div class="stat-value">' + money(online) + '</div><div class="stat-sub">Recorded online</div></div><div class="card stat-card"><div class="stat-label">NOT RECORDED</div><div class="stat-value">' + money(unrecorded) + '</div><div class="stat-sub">Payment not logged</div></div></div></section><section class="section"><h2 class="section-title">Finished sessions <span class="tag">' + formatDate(new Date()) + "</span></h2>" + list + "</section>";
+    }
+    function reportSessions() {
+      const now = new Date();
+      const start = new Date(now);
+      if (appState.reportRange === "today") start.setHours(0, 0, 0, 0);
+      else {
+        start.setDate(start.getDate() - (appState.reportRange === "7d" ? 6 : 29));
+        start.setHours(0, 0, 0, 0);
+      }
+      return data.sessions.filter(item => item.status === "finished" && new Date(item.endAt) >= start && new Date(item.endAt) <= now);
+    }
+    function hoursPerClockHour(sessions) {
+      const totals = Array(24).fill(0);
+      for (const session of sessions) {
+        const start = new Date(session.startAt);
+        const end = new Date(session.endAt);
+        for (let cursor = start; cursor < end;) {
+          const nextHour = new Date(cursor);
+          nextHour.setHours(cursor.getHours() + 1, 0, 0, 0);
+          const segmentEnd = new Date(Math.min(end.getTime(), nextHour.getTime()));
+          if (segmentEnd <= cursor) break;
+          totals[cursor.getHours()] += (segmentEnd.getTime() - cursor.getTime()) / 3600000;
+          cursor = segmentEnd;
+        }
+      }
+      return totals;
+    }
+    function barList(items, formatter) {
+      if (!items.length) return '<div class="muted small">No sessions in this period yet.</div>';
+      const max = Math.max(1, ...items.map(item => item.value));
+      return '<div class="bars">' + items.map(item => '<div class="bar-row"><div class="bar-label" title="' + escapeHtml(item.label) + '">' + escapeHtml(item.label) + '</div><div class="bar-track"><div class="bar-fill" style="width:' + Math.max(item.value > 0 ? 2 : 0, item.value / max * 100) + '%"></div></div><div class="bar-value">' + formatter(item.value) + "</div></div>").join("") + "</div>";
+    }
+    function renderReports() {
+      const sessions = reportSessions();
+      const earnings = sessions.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const hoursPlayed = sessions.reduce((sum, item) => sum + Number(item.playedHours || 0), 0);
+      const cash = sessions.filter(item => item.paymentMethod === "cash").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const online = sessions.filter(item => item.paymentMethod === "online").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const clockHours = hoursPerClockHour(sessions);
+      const busiestHour = clockHours.indexOf(Math.max(...clockHours));
+      const stationMap = new Map(), gameMap = new Map();
+      for (const session of sessions) {
+        const station = session.stationName || "Removed station";
+          const game = data.games.find(item => item.id === session.gameId);
+          const gameName = game ? game.name : (session.gameName || "Station rate");
+        const hours = Number(session.playedHours || 0);
+        const amount = Number(session.amount || 0);
+        const s = stationMap.get(station) || { amount: 0, hours: 0 };
+        s.amount += amount; s.hours += hours; stationMap.set(station, s);
+        const g = gameMap.get(gameName) || { amount: 0, hours: 0 };
+        g.amount += amount; g.hours += hours; gameMap.set(gameName, g);
+      }
+      const stationAmounts = Array.from(stationMap, ([label, value]) => ({ label, value: value.amount })).sort((a, b) => b.value - a.value);
+      const stationHours = Array.from(stationMap, ([label, value]) => ({ label, value: value.hours })).sort((a, b) => b.value - a.value);
+      const gameHours = Array.from(gameMap, ([label, value]) => ({ label, value: value.hours })).sort((a, b) => b.value - a.value);
+      const hourBars = clockHours.map((hours, hour) => ({ label: String(hour).padStart(2, "0") + ":00", value: hours })).filter(item => item.value > 0);
+      const days = [];
+      for (let offset = 13; offset >= 0; offset--) {
+        const date = new Date(); date.setDate(date.getDate() - offset);
+        const key = localDateString(date);
+        days.push({ label: formatDate(date, { day: "numeric", month: "short" }), value: data.sessions.filter(item => item.status === "finished" && localDateString(item.endAt) === key).reduce((sum, item) => sum + Number(item.amount || 0), 0) });
+      }
+      const busiestText = clockHours[busiestHour] > 0 ? String(busiestHour).padStart(2, "0") + ":00–" + String((busiestHour + 1) % 24).padStart(2, "0") + ":00" : "—";
+      return '<section class="section"><div class="segmented" role="group" aria-label="Report period"><button class="' + (appState.reportRange === "today" ? "active" : "") + '" data-action="report-range" data-range="today">Today</button><button class="' + (appState.reportRange === "7d" ? "active" : "") + '" data-action="report-range" data-range="7d">7 days</button><button class="' + (appState.reportRange === "30d" ? "active" : "") + '" data-action="report-range" data-range="30d">30 days</button></div></section><section class="section"><div class="stat-grid"><div class="card stat-card"><div class="stat-label">EARNINGS</div><div class="stat-value">' + money(earnings) + '</div><div class="stat-sub">Finished sessions</div></div><div class="card stat-card"><div class="stat-label">SESSIONS</div><div class="stat-value">' + sessions.length + '</div><div class="stat-sub">Settled visits</div></div><div class="card stat-card"><div class="stat-label">HOURS PLAYED</div><div class="stat-value">' + number(hoursPlayed) + '</div><div class="stat-sub">Actual elapsed time</div></div><div class="card stat-card"><div class="stat-label">BUSIEST HOUR</div><div class="stat-value" style="font-size:18px">' + busiestText + '</div><div class="stat-sub">By play time</div></div></div><div class="card" style="margin-top:10px"><div class="list-row"><span>Cash</span><strong>' + money(cash) + '</strong></div><div class="list-row"><span>QR / Online</span><strong>' + money(online) + "</strong></div></div></section><section class=\"section\"><h2 class=\"section-title\">Earnings by station</h2><div class=\"card\">" + barList(stationAmounts, money) + '</div></section><section class="section"><h2 class="section-title">Hours by station</h2><div class="card">' + barList(stationHours, value => number(value) + "h") + '</div></section><section class="section"><h2 class="section-title">Hours by game</h2><div class="card">' + barList(gameHours, value => number(value) + "h") + '</div></section><section class="section"><h2 class="section-title">Hours by starting hour</h2><div class="card">' + barList(hourBars, value => number(value) + "h") + '</div></section><section class="section"><h2 class="section-title">Daily earnings <span class="muted small">Last 14 days</span></h2><div class="card">' + barList(days, money) + "</div></section>";
+    }
+    function renderCustomers() {
+      const customers = new Map();
+      for (const session of data.sessions.filter(item => item.status === "finished")) {
+        const key = customerKey(session);
+        const existing = customers.get(key) || { key, name: session.customerName, phone: session.phone || "" };
+        if (!existing.phone && session.phone) existing.phone = session.phone;
+        if (new Date(session.endAt) > new Date(existing.last || 0)) { existing.name = session.customerName; existing.last = session.endAt; }
+        customers.set(key, existing);
+      }
+      const search = appState.customerSearch.trim().toLowerCase();
+      const list = Array.from(customers.values()).map(customer => ({ ...customer, ...customerStats(customer.key) }))
+        .filter(customer => !search || customer.name.toLowerCase().includes(search) || customer.phone.toLowerCase().includes(search))
+        .sort((a, b) => b.spent - a.spent);
+      const customerCards = list.map(customer => `
+        <article class="card">
+          <div class="station-heading"><div><h2 class="station-name">${escapeHtml(customer.name)}</h2><div class="list-meta">${customer.phone ? escapeHtml(customer.phone) : "No phone saved"}</div></div><span class="tag">${customer.visits} visits</span></div>
+          <div class="stat-grid" style="grid-template-columns:1fr 1fr;margin-top:14px">
+            <div><div class="stat-label">TOTAL SPENT</div><div class="list-title" style="margin-top:4px">${money(customer.spent)}</div></div>
+            <div><div class="stat-label">PLAY TIME</div><div class="list-title" style="margin-top:4px">${number(customer.actualHours)}h</div></div>
+            <div><div class="stat-label">LAST VISIT</div><div class="list-title" style="margin-top:4px">${formatDate(customer.lastVisit)}</div></div>
+            <div><div class="stat-label">FREE HOURS</div><div class="list-title" style="margin-top:4px;color:var(--green)">🎟 ${customer.credits}</div></div>
+          </div>
+        </article>`).join("");
+      return `<section class="section"><div class="field"><label for="customer-search">Search by name or phone</label><input id="customer-search" type="search" value="${escapeHtml(appState.customerSearch)}" placeholder="Type a name or number"></div></section><section class="section"><h2 class="section-title">Customers <span class="tag">${list.length}</span></h2>${list.length ? `<div class="cards-grid">${customerCards}</div>` : emptyState(search ? "No matching customers" : "Customers will appear here", search ? "Try another name or phone number." : "Finish a session to build your customer list.")}</section>`;
+    }
+    function renderRuleList(collection, empty, label) {
+      if (!data[collection].length) return '<div class="muted small">' + empty + "</div>";
+      return '<div class="setting-list">' + data[collection].map(rule => {
+        const text = collection === "discountRules"
+          ? (rule.type === "players" ? "At least " + rule.atLeast + " players" : "At least " + rule.atLeast + " billed hours") + " · " + rule.percent + "% off"
+          : "Every " + rule.everyHours + " hours played · " + rule.freeHours + " free hour" + (Number(rule.freeHours) === 1 ? "" : "s");
+        return '<div class="list-row"><div class="list-main"><div class="list-title">' + escapeHtml(text) + '</div></div><button class="button compact danger" data-action="delete-rule" data-collection="' + collection + '" data-id="' + rule.id + '">Remove</button></div>';
+      }).join("") + "</div>";
+    }
+    function renderSetup() {
+      const stations = data.stations.length ? data.stations.map(station => '<div class="list-row"><div class="list-main"><div class="list-title">' + escapeHtml(station.name) + ' <span class="tag">' + escapeHtml(station.type) + '</span></div><div class="list-meta">' + money(station.rate) + " / hour / player</div></div><button class=\"button compact danger\" data-action=\"delete-station\" data-id=\"" + station.id + '">Remove</button></div>').join("") : '<div class="muted small">No stations configured.</div>';
+      const games = data.games.length ? data.games.map(game => '<div class="list-row"><div class="list-main"><div class="list-title">' + escapeHtml(game.name) + '</div><div class="list-meta">' + money(game.rate) + " / hour / player</div></div><button class=\"button compact danger\" data-action=\"delete-game\" data-id=\"" + game.id + '">Remove</button></div>').join("") : '<div class="muted small">No games configured. You can still bill at each station rate.</div>';
+      return `<section class="section">
+        <div class="card setting-group"><h3>Stations</h3>
+          <form id="station-form" class="inline-form three">
+            <div class="field"><label for="station-name">Name</label><input id="station-name" name="name" required maxlength="40" placeholder="PS5 #1"></div>
+            <div class="field"><label for="station-type">Type</label><select id="station-type" name="type"><option>PS5</option><option>PS4</option><option>PC</option><option>Xbox</option><option>Racing</option></select></div>
+            <div class="field"><label for="station-rate">Rate / hour / player (₹)</label><input id="station-rate" name="rate" type="number" min="0" step="1" required placeholder="e.g. 100"></div>
+            <button class="button primary" type="submit">Add station</button>
+          </form><div class="setting-list">${stations}</div>
+        </div>
+        <div class="card setting-group"><h3>Games</h3><p class="muted small" style="margin-top:-5px">A selected game's price replaces the station's rate.</p>
+          <form id="game-form" class="inline-form three">
+            <div class="field"><label for="game-name">Game name</label><input id="game-name" name="name" required maxlength="50" placeholder="EA SPORTS FC 26"></div>
+            <div class="field"><label for="game-rate">Rate / hour / player (₹)</label><input id="game-rate" name="rate" type="number" min="0" step="1" required placeholder="e.g. 120"></div>
+            <button class="button primary" type="submit">Add game</button>
+          </form><div class="setting-list">${games}</div>
+        </div>
+        <div class="card setting-group"><h3>Discount rules</h3><p class="muted small" style="margin-top:-5px">If multiple rules apply, only the largest discount is used.</p>
+          <form id="discount-form" class="inline-form four">
+            <div class="field"><label for="discount-type">Rule based on</label><select id="discount-type" name="type"><option value="players">Number of players</option><option value="hours">Billed hours</option></select></div>
+            <div class="field"><label for="discount-at">At least</label><input id="discount-at" name="atLeast" type="number" min="1" step="1" required placeholder="e.g. 3"></div>
+            <div class="field"><label for="discount-percent">% off</label><input id="discount-percent" name="percent" type="number" min="1" max="100" step="1" required placeholder="e.g. 10"></div>
+            <button class="button primary" type="submit">Add rule</button>
+          </form>${renderRuleList("discountRules", "No discounts configured.", "discount")}
+        </div>
+        <div class="card setting-group"><h3>Loyalty rewards</h3><p class="muted small" style="margin-top:-5px">Customers earn these based on their actual hours played. Rules add together.</p>
+          <form id="loyalty-form" class="inline-form three">
+            <div class="field"><label for="loyalty-every">Every N hours</label><input id="loyalty-every" name="everyHours" type="number" min="1" step="1" required placeholder="e.g. 5"></div>
+            <div class="field"><label for="loyalty-free">Free hours (M)</label><input id="loyalty-free" name="freeHours" type="number" min="1" step="1" required placeholder="e.g. 1"></div>
+            <button class="button primary" type="submit">Add reward</button>
+          </form>${renderRuleList("loyaltyRules", "No loyalty rewards configured.", "loyalty")}
+        </div>
+        <div class="card setting-group"><h3>Opening hours</h3>
+          <form id="hours-form" class="inline-form three">
+            <div class="field"><label for="opening-hour">Opens (hour)</label><select id="opening-hour" name="openingHour">${Array.from({ length: 24 }, (_, hour) => `<option value="${hour}" ${Number(data.settings.openingHour) === hour ? "selected" : ""}>${String(hour).padStart(2, "0")}:00</option>`).join("")}</select></div>
+            <div class="field"><label for="closing-hour">Closes (hour)</label><select id="closing-hour" name="closingHour">${Array.from({ length: 24 }, (_, index) => index + 1).map(hour => `<option value="${hour}" ${Number(data.settings.closingHour) === hour ? "selected" : ""}>${String(hour).padStart(2, "0")}:00</option>`).join("")}</select></div>
+            <button class="button primary" type="submit">Save hours</button>
+          </form>
+        </div>
+        <div class="card setting-group"><h3>Backup &amp; data</h3><p class="muted small" style="margin-top:-5px">Export a copy of all your stations, rules, bookings and session history. Keep it somewhere safe.</p><div class="setup-actions"><button class="button" data-action="export">⬇ Export backup</button><button class="button" data-action="import">⬆ Import backup</button></div></div>
+      </section>`;
+    }
+    function render() {
+      const tab = tabs.find(item => item.id === appState.page) || tabs[0];
+      renderTabs();
+      const pages = { live: renderLive, slots: renderSlots, today: renderToday, reports: renderReports, customers: renderCustomers, setup: renderSetup };
+      document.getElementById("app").innerHTML = pageHeader(tab) + pages[appState.page]();
+      renderModal();
+      setTheme(data.settings.theme || "dark");
+      updateLiveTimers();
+    }
+    function showModal(content, title, onSubmit) {
+      appState.modal = { content, title, onSubmit };
+      renderModal();
+    }
+    function closeModal() {
+      appState.modal = null;
+      renderModal();
+    }
+    function renderModal() {
+      const root = document.getElementById("modal-root");
+      if (!appState.modal) { root.innerHTML = ""; return; }
+      root.innerHTML = '<div class="sheet-backdrop" data-action="backdrop-close"><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-handle"></div><div class="sheet-header"><h2 id="sheet-title">' + escapeHtml(appState.modal.title) + '</h2><button class="sheet-close" data-action="close-modal" aria-label="Close">×</button></div><div id="sheet-content">' + appState.modal.content + "</div></section></div>";
+      const form = root.querySelector("form");
+      if (form && appState.modal.onSubmit) form.addEventListener("submit", appState.modal.onSubmit);
+    }
+    function startSession(stationId) {
+      const station = data.stations.find(item => item.id === stationId);
+      if (!station) return;
+      const options = data.games.map(game => '<option value="' + game.id + '">' + escapeHtml(game.name) + " · " + money(game.rate) + "/hr</option>").join("");
+      const formMarkup = `<form id="start-form"><div class="notice">Starting <strong>${escapeHtml(station.name)}</strong> · ${money(station.rate)} / hour / player</div><div class="field-grid"><div class="field"><label for="start-customer">Customer name *</label><input id="start-customer" name="customerName" required maxlength="60" autocomplete="name" placeholder="Name"></div><div class="field"><label for="start-phone">Phone (optional)</label><input id="start-phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="Phone number"></div><div class="field"><label for="start-game">Game (optional)</label><select id="start-game" name="gameId"><option value="">Use station rate</option>${options}</select></div><div class="field"><label for="start-players">Number of players</label><input id="start-players" name="players" type="number" min="1" max="20" step="1" required value="1"></div></div><div class="sheet-actions"><button class="button primary" type="submit">Start session</button><button class="button ghost" type="button" data-action="close-modal">Cancel</button></div></form>`;
+      showModal(formMarkup, "Start session", event => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        const session = {
+          id: id(), stationId, stationName: station.name, stationType: station.type, stationRate: Number(station.rate),
+          customerName: String(formData.get("customerName")).trim(), phone: String(formData.get("phone") || "").trim(),
+          gameId: String(formData.get("gameId") || ""), gameName: (data.games.find(game => game.id === String(formData.get("gameId"))) || {}).name || "",
+          gameRate: (data.games.find(game => game.id === String(formData.get("gameId"))) || {}).rate,
+          players: Number(formData.get("players")), startAt: new Date().toISOString(), status: "running"
+        };
+        data.sessions.push(session); save("sessions"); closeModal(); render(); toast("Session started for " + session.customerName, "success");
+      });
+    }
+    function stopSession(sessionId) {
+      const session = data.sessions.find(item => item.id === sessionId && item.status === "running");
+      if (!session) return;
+      const now = new Date();
+      const estimate = sessionEstimate(session, now);
+      const key = customerKey(session);
+      const credits = customerStats(key).credits;
+      const maxFree = Math.min(credits, Math.ceil(estimate.chargedHours));
+      const discountedTotal = estimate.amount;
+      const dialog = () => '<div class="notice">Customer: <strong>' + escapeHtml(session.customerName) + '</strong>' + (session.phone ? " · " + escapeHtml(session.phone) : "") + '<br>' + escapeHtml(session.stationName) + " · " + escapeHtml(session.gameName || "Station rate") + " · " + session.players + " player" + (Number(session.players) === 1 ? "" : "s") + '</div><div class="list-row"><span class="muted">Time played</span><strong>' + durationLabel(estimate.elapsed) + " actual · " + number(estimate.chargedHours, 2) + "h billed</strong></div><div class=\"list-row\"><span class=\"muted\">Rate × players</span><strong>" + money(estimate.rate) + " × " + session.players + '</strong></div><div class="list-row"><span class="muted">Discount' + (estimate.discount ? " (" + estimate.discount + "%)" : "") + '</span><strong>−' + money(estimate.rate * session.players * estimate.chargedHours * estimate.discount / 100) + '</strong></div><div class="bill-total"><span class="muted">Amount due</span><strong id="bill-due">' + money(discountedTotal) + '</strong></div>' + (maxFree ? '<div class="field"><label for="free-hours">Use free hours (available: ' + credits + ')</label><select id="free-hours">' + Array.from({ length: maxFree + 1 }, (_, count) => '<option value="' + count + '">' + count + " hour" + (count === 1 ? "" : "s") + (count ? " · −" + money(count * estimate.rate * session.players * (1 - estimate.discount / 100)) : "") + "</option>").join("") + '</select><div class="muted small">Each free hour covers this session’s discounted rate.</div></div>' : '<div class="muted small">No free hours available for this customer.</div>') + '<div class="sheet-actions two" id="payment-actions"></div>';
+      const refreshActions = () => {
+        const selector = document.getElementById("free-hours");
+        const used = selector ? Number(selector.value) : 0;
+        const due = Math.max(0, discountedTotal - used * estimate.rate * session.players * (1 - estimate.discount / 100));
+        const dueNode = document.getElementById("bill-due");
+        if (dueNode) dueNode.textContent = money(due);
+        const actions = document.getElementById("payment-actions");
+        if (actions) actions.innerHTML = due <= 0
+          ? '<button class="button primary" data-action="finish-session" data-session="' + session.id + '" data-payment="free">🎟 Finish · Free</button>'
+          : '<button class="button primary" data-action="finish-session" data-session="' + session.id + '" data-payment="cash">💵 Cash · ' + money(due) + '</button><button class="button" data-action="finish-session" data-session="' + session.id + '" data-payment="online">📱 QR / Online · ' + money(due) + "</button>";
+      };
+      showModal(dialog(), "Stop & bill", null);
+      refreshActions();
+      const freeSelect = document.getElementById("free-hours");
+      if (freeSelect) freeSelect.addEventListener("change", refreshActions);
+      appState.pendingBill = { sessionId, endedAt: now.toISOString(), elapsed: estimate.elapsed, billed: estimate.chargedHours, discount: estimate.discount, baseAmount: discountedTotal, rate: estimate.rate, players: Number(session.players) };
+    }
+    function finishSession(sessionId, method) {
+      const session = data.sessions.find(item => item.id === sessionId && item.status === "running");
+      const pending = appState.pendingBill;
+      if (!session || !pending || pending.sessionId !== sessionId) return;
+      const selector = document.getElementById("free-hours");
+      const freeHoursUsed = selector ? Number(selector.value) : 0;
+      const freeValue = freeHoursUsed * pending.rate * pending.players * (1 - pending.discount / 100);
+      const amount = Math.max(0, pending.baseAmount - freeValue);
+      const paymentMethod = amount <= 0 ? "free" : method;
+      Object.assign(session, {
+        endAt: pending.endedAt, status: "finished", amount, grossAmount: pending.baseAmount,
+        discountPercent: pending.discount, playedHours: pending.elapsed, billedHours: pending.billed,
+        paymentMethod, freeHoursUsed
+      });
+      save("sessions");
+      appState.pendingBill = null;
+      closeModal(); render();
+      toast(paymentMethod === "free" ? "Session finished using free hours." : "Bill saved · " + money(amount) + " · " + paymentLabel(paymentMethod), "success");
+    }
+    function chooseSlot(stationId, time) {
+      appState.bookingDraft.stationId = stationId;
+      appState.bookingDraft.date = appState.slotDate;
+      appState.bookingDraft.startTime = time;
+      render();
+      const form = document.getElementById("booking-form");
+      if (form) form.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    function saveBooking(form) {
+      const values = new FormData(form);
+      const stationId = String(values.get("stationId"));
+      const station = data.stations.find(item => item.id === stationId);
+      const hours = Number(values.get("hours"));
+      const start = localDateTime(String(values.get("date")), String(values.get("startTime")));
+      const end = new Date(start.getTime() + hours * 3600000);
+      if (!station || !Number.isFinite(hours) || hours < 1 || hours > 24 || Number.isNaN(start.getTime())) {
+        toast("Check the station, date, time and booking length.", "error"); return;
+      }
+      if (start < new Date()) { toast("Choose a booking time in the future.", "error"); return; }
+      const bookingCollision = data.bookings.some(item => item.stationId === stationId && overlaps(start, end, new Date(item.startAt), new Date(item.endAt)));
+      const sessionCollision = data.sessions.some(item => item.stationId === stationId && overlaps(start, end, new Date(item.startAt), item.endAt ? new Date(item.endAt) : new Date()));
+      if (bookingCollision || sessionCollision) { toast("That time overlaps another booking or a session on this station.", "error"); return; }
+      const booking = { id: id(), stationId, stationName: station.name, customerName: String(values.get("name")).trim(), phone: String(values.get("phone") || "").trim(), startAt: start.toISOString(), endAt: end.toISOString(), hours };
+      data.bookings.push(booking); save("bookings");
+      appState.bookingDraft = { name: "", phone: "", stationId: "", date: appState.slotDate, startTime: "", hours: "1" };
+      render(); toast("Booking saved for " + booking.customerName, "success");
+    }
+    function makeBackup() {
+      const backup = { app: "GameStation OS", version: 1, exportedAt: new Date().toISOString(), collections: {} };
+      for (const name of Store.names) backup.collections[name] = data[name];
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.href = url; link.download = "gamestation-backup-" + localDateString(new Date()) + ".json";
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast("Backup exported.", "success");
+    }
+    function validateBackup(value) {
+      if (!value || value.app !== "GameStation OS" || !value.collections || typeof value.collections !== "object") return false;
+      const settings = value.collections.settings;
+      const validSettings = settings && typeof settings === "object" && !Array.isArray(settings) &&
+        Number.isInteger(Number(settings.openingHour)) && Number(settings.openingHour) >= 0 && Number(settings.openingHour) < 24 &&
+        Number.isInteger(Number(settings.closingHour)) && Number(settings.closingHour) > Number(settings.openingHour) && Number(settings.closingHour) <= 24 &&
+        (settings.theme === undefined || settings.theme === "dark" || settings.theme === "light");
+      return validSettings && Store.names.filter(name => name !== "settings").every(name => Array.isArray(value.collections[name]));
+    }
+    function importBackup(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!validateBackup(parsed)) { toast("That file is not a valid GameStation OS backup.", "error"); return; }
+          showModal('<div class="notice">Importing replaces all current app data on this device. Export your current data first if you need a copy.</div><div class="sheet-actions two"><button class="button danger" data-action="confirm-import">Replace data</button><button class="button ghost" data-action="close-modal">Cancel</button></div>', "Import backup", null);
+          appState.importData = parsed.collections;
+        } catch (error) {
+          toast("Could not read that backup file. Check that it is valid JSON.", "error");
+        }
+      };
+      reader.onerror = () => toast("The selected backup could not be read.", "error");
+      reader.readAsText(file);
+    }
+    function updateLiveTimers() {
+      const now = new Date();
+      for (const session of data.sessions.filter(item => item.status === "running")) {
+        const timer = document.querySelector('[data-timer="' + session.id + '"]');
+        const bill = document.querySelector('[data-live-bill="' + session.id + '"]');
+        if (timer) timer.textContent = formatDuration(elapsedHours(session.startAt, now));
+        if (bill) bill.textContent = money(sessionEstimate(session, now).amount);
+      }
+    }
+    function formValues(form) {
+      return Object.fromEntries(new FormData(form).entries());
+    }
+
+    document.addEventListener("click", event => {
+      const button = event.target.closest("[data-action]");
+      if (!button) return;
+      const action = button.dataset.action;
+      if (action === "navigate") { appState.page = button.dataset.page; render(); return; }
+      if (action === "start-session") { startSession(button.dataset.station); return; }
+      if (action === "stop-session") { stopSession(button.dataset.session); return; }
+      if (action === "finish-session") { finishSession(button.dataset.session, button.dataset.payment); return; }
+      if (action === "choose-slot") { chooseSlot(button.dataset.station, button.dataset.time); return; }
+      if (action === "delete-booking") {
+        const booking = data.bookings.find(item => item.id === button.dataset.booking);
+        if (booking) showModal('<div class="notice">Remove the booking for <strong>' + escapeHtml(booking.customerName) + '</strong> at ' + formatDate(booking.startAt) + " " + formatTime(booking.startAt) + "?</div><div class=\"sheet-actions two\"><button class=\"button danger\" data-action=\"confirm-delete-booking\" data-booking=\"" + booking.id + '\">Delete booking</button><button class="button ghost" data-action="close-modal">Keep it</button></div>', "Delete booking", null);
+        return;
+      }
+      if (action === "confirm-delete-booking") { Store.delete("bookings", button.dataset.booking); data.bookings = Store.get("bookings"); closeModal(); render(); toast("Booking deleted.", "success"); return; }
+      if (action === "delete-rule") {
+        const collection = button.dataset.collection, rule = data[collection].find(item => item.id === button.dataset.id);
+        if (rule) showModal('<div class="notice">Remove this ' + (collection === "discountRules" ? "discount" : "loyalty") + " rule?</div><div class=\"sheet-actions two\"><button class=\"button danger\" data-action=\"confirm-delete-rule\" data-collection=\"" + collection + "\" data-id=\"" + rule.id + '\">Remove rule</button><button class="button ghost" data-action="close-modal">Cancel</button></div>', "Remove rule", null);
+        return;
+      }
+      if (action === "confirm-delete-rule") { Store.delete(button.dataset.collection, button.dataset.id); data[button.dataset.collection] = Store.get(button.dataset.collection); closeModal(); render(); return; }
+      if (action === "delete-station") {
+        const station = data.stations.find(item => item.id === button.dataset.id);
+        const running = data.sessions.some(item => item.stationId === button.dataset.id && item.status === "running");
+        if (running) { toast("Stop this station's active session before removing it.", "error"); return; }
+        if (station) showModal('<div class="notice">Remove <strong>' + escapeHtml(station.name) + '</strong> from your station list? Past session records will be kept.</div><div class="sheet-actions two"><button class="button danger" data-action="confirm-delete-station" data-id="' + station.id + '">Remove station</button><button class="button ghost" data-action="close-modal">Cancel</button></div>', "Remove station", null);
+        return;
+      }
+      if (action === "confirm-delete-station") { Store.delete("stations", button.dataset.id); data.stations = Store.get("stations"); closeModal(); render(); toast("Station removed. Session history is kept.", "success"); return; }
+      if (action === "delete-game") {
+        const game = data.games.find(item => item.id === button.dataset.id);
+        if (game) showModal('<div class="notice">Remove <strong>' + escapeHtml(game.name) + '</strong>? Past sessions keep their saved game name.</div><div class="sheet-actions two"><button class="button danger" data-action="confirm-delete-game" data-id="' + game.id + '">Remove game</button><button class="button ghost" data-action="close-modal">Cancel</button></div>', "Remove game", null);
+        return;
+      }
+      if (action === "confirm-delete-game") { Store.delete("games", button.dataset.id); data.games = Store.get("games"); closeModal(); render(); toast("Game removed.", "success"); return; }
+      if (action === "report-range") { appState.reportRange = button.dataset.range; render(); return; }
+      if (action === "export") { makeBackup(); return; }
+      if (action === "import") { document.getElementById("import-file").click(); return; }
+      if (action === "confirm-import") {
+        if (!appState.importData) return;
+        for (const name of Store.names) { data[name] = appState.importData[name]; Store.put(name, data[name]); }
+        appState.importData = null; closeModal(); render(); toast("Backup imported.", "success"); return;
+      }
+      if (action === "close-modal" || (action === "backdrop-close" && event.target === button)) { closeModal(); return; }
+    });
+    document.addEventListener("submit", event => {
+      const form = event.target;
+      if (form.id === "station-form") {
+        event.preventDefault(); const values = formValues(form);
+        const name = String(values.name).trim(), rate = Number(values.rate);
+        if (!name || !Number.isFinite(rate) || rate < 0) { toast("Enter a station name and a valid rate.", "error"); return; }
+        data.stations.push({ id: id(), name, type: values.type, rate }); save("stations"); render(); toast("Station added.", "success");
+      } else if (form.id === "game-form") {
+        event.preventDefault(); const values = formValues(form);
+        const name = String(values.name).trim(), rate = Number(values.rate);
+        if (!name || !Number.isFinite(rate) || rate < 0) { toast("Enter a game name and a valid rate.", "error"); return; }
+        data.games.push({ id: id(), name, rate }); save("games"); render(); toast("Game added.", "success");
+      } else if (form.id === "discount-form") {
+        event.preventDefault(); const values = formValues(form), atLeast = Number(values.atLeast), percent = Number(values.percent);
+        if (!Number.isInteger(atLeast) || atLeast < 1 || !Number.isInteger(percent) || percent < 1 || percent > 100) { toast("Enter a whole number threshold and a discount from 1–100%.", "error"); return; }
+        data.discountRules.push({ id: id(), type: values.type, atLeast, percent }); save("discountRules"); render(); toast("Discount rule added.", "success");
+      } else if (form.id === "loyalty-form") {
+        event.preventDefault(); const values = formValues(form), everyHours = Number(values.everyHours), freeHours = Number(values.freeHours);
+        if (!Number.isInteger(everyHours) || everyHours < 1 || !Number.isInteger(freeHours) || freeHours < 1) { toast("Enter positive whole numbers for loyalty hours.", "error"); return; }
+        data.loyaltyRules.push({ id: id(), everyHours, freeHours }); save("loyaltyRules"); render(); toast("Loyalty reward added.", "success");
+      } else if (form.id === "hours-form") {
+        event.preventDefault(); const values = formValues(form), openingHour = Number(values.openingHour), closingHour = Number(values.closingHour);
+        if (closingHour <= openingHour) { toast("Closing time must be later than opening time.", "error"); return; }
+        data.settings = { ...data.settings, openingHour, closingHour }; save("settings"); render(); toast("Opening hours saved.", "success");
+      } else if (form.id === "booking-form") { event.preventDefault(); saveBooking(form); }
+    });
+    document.addEventListener("input", event => {
+      if (event.target.id === "customer-search") {
+        const cursor = event.target.selectionStart;
+        appState.customerSearch = event.target.value;
+        render();
+        const search = document.getElementById("customer-search");
+        if (search) { search.focus(); search.setSelectionRange(cursor, cursor); }
+      }
+      if (event.target.form && event.target.form.id === "booking-form") {
+        const name = event.target.name;
+        if (name) appState.bookingDraft[name] = event.target.value;
+      }
+    });
+    document.addEventListener("change", event => {
+      if (event.target.id === "slot-date") {
+        appState.slotDate = event.target.value || localDateString(new Date());
+        appState.bookingDraft.date = appState.slotDate;
+        render();
+      }
+      if (event.target.form && event.target.form.id === "booking-form" && event.target.name) appState.bookingDraft[event.target.name] = event.target.value;
+    });
+    document.getElementById("import-file").addEventListener("change", event => {
+      const file = event.target.files && event.target.files[0];
+      if (file) importBackup(file);
+      event.target.value = "";
+    });
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      data.settings = { ...data.settings, theme: data.settings.theme === "dark" ? "light" : "dark" };
+      save("settings"); setTheme(data.settings.theme);
+    });
+    function refreshClock() {
+      document.getElementById("header-clock").textContent = new Intl.DateTimeFormat("en-IN", { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date());
+    }
+    refreshClock();
+    setInterval(refreshClock, 30000);
+    setInterval(updateLiveTimers, 1000);
+    render();
+  </script>
+</body>
+</html>
